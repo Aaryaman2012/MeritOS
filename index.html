@@ -10,9 +10,23 @@
 </style><script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js";
   import { getAnalytics } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-analytics.js";
-  import { getAuth } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js";
-  import { getFirestore } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
-
+  import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  onAuthStateChanged,
+  signOut,
+  sendPasswordResetEmail
+} from "https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js";
+import {
+  getFirestore,
+  doc,
+  getDoc,
+  setDoc,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
   const firebaseConfig = {
     apiKey: "AIzaSyDo1TqNvQa4IbPBxE-GiOReL6Bp3PN_OMA",
     authDomain: "meritos-2dbe8.firebaseapp.com",
@@ -27,9 +41,28 @@
   const auth = getAuth(app);
   const db = getFirestore(app);
 
+  try {
   getAnalytics(app);
-
-  window.meritosFirebase = { app, auth, db };
+} catch (error) {
+  console.warn("Analytics unavailable:", error);
+}
+window.meritosFirebase = {
+  app,
+  auth,
+  db,
+  GoogleAuthProvider,
+  signInWithPopup,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  onAuthStateChanged,
+  signOut,
+  sendPasswordResetEmail,
+  doc,
+  getDoc,
+  setDoc,
+  serverTimestamp
+};
+  
 </script> </head>
 <body><div class="app">
 <aside class="sidebar" id="sidebar"><div class="brand"><div class="brandmark">S</div><div><strong>ScholarTrack</strong><small>YOUR GROWTH, ORGANIZED</small></div></div>
