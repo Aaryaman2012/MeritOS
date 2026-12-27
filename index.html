@@ -62,6 +62,221 @@ window.meritosFirebase = {
   setDoc,
   serverTimestamp
 };
+
+// ===== MeritOS Authentication System =====
+
+const authGate = document.createElement("div");
+authGate.id = "meritos-auth-gate";
+
+const authStyle = document.createElement("style");
+authStyle.textContent = `
+#meritos-auth-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: #0b1020;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  color: #fff;
+  font-family: Arial, sans-serif;
+}
+#meritos-auth-gate[hidden] { display: none; }
+.m-auth-card {
+  width: 100%;
+  max-width: 390px;
+  background: #151d30;
+  border: 1px solid #29344b;
+  border-radius: 18px;
+  padding: 28px;
+}
+.m-auth-card h2 { margin: 0 0 8px; }
+.m-auth-card p { color: #aab5c8; font-size: 14px; }
+.m-auth-card input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 13px;
+  margin: 8px 0;
+  border-radius: 9px;
+  border: 1px solid #35425b;
+  background: #0b1020;
+  color: white;
+}
+.m-auth-card button {
+  width: 100%;
+  padding: 13px;
+  margin-top: 10px;
+  border: 0;
+  border-radius: 9px;
+  background: #6478ff;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+.m-auth-card button.secondary {
+  background: #29344b;
+}
+.m-auth-card button:disabled { opacity: .6; }
+#m-auth-message { min-height: 20px; color: #ff9b9b; }
+#m-auth-switch { cursor: pointer; color: #9baaff; }
+#meritos-logout {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 9998;
+  padding: 10px 15px;
+  border: 0;
+  border-radius: 20px;
+  background: #29344b;
+  color: white;
+  cursor: pointer;
+}
+`;
+
+function mountMeritOSAuth() {
+  document.head.appendChild(authStyle);
+
+  authGate.innerHTML = `
+    <div class="m-auth-card">
+      <h2 id="m-auth-title">Welcome to MeritOS</h2>
+      <p id="m-auth-subtitle">Sign in to continue.</p>
+
+      <form id="m-auth-form">
+        <input id="m-auth-email" type="email"
+          placeholder="Email address" required>
+
+        <input id="m-auth-password" type="password"
+          placeholder="Password" minlength="6" required>
+
+        <button id="m-auth-submit" type="submit">Sign In</button>
+      </form>
+
+      <button id="m-auth-google" class="secondary" type="button">
+        Continue with Google
+      </button>
+
+      <button id="m-auth-reset" class="secondary" type="button">
+        Forgot password?
+      </button>
+
+      <p id="m-auth-message"></p>
+
+      <p>
+        <span id="m-auth-switch">Create an account</span>
+      </p>
+    </div>
+  `;
+
+  document.body.appendChild(authGate);
+
+  let isSignup = false;
+
+  const form = document.getElementById("m-auth-form");
+  const email = document.getElementById("m-auth-email");
+  const password = document.getElementById("m-auth-password");
+  const submit = document.getElementById("m-auth-submit");
+  const message = document.getElementById("m-auth-message");
+
+  function showMessage(text) {
+    message.textContent = text;
+  }
+
+  function updateMode() {
+    document.getElementById("m-auth-title").textContent =
+      isSignup ? "Create your account" : "Welcome to MeritOS";
+
+    document.getElementById("m-auth-subtitle").textContent =
+      isSignup ? "Join MeritOS and get started." : "Sign in to continue.";
+
+    submit.textContent = isSignup ? "Create Account" : "Sign In";
+
+    document.getElementById("m-auth-switch").textContent =
+      isSignup ? "Already have an account? Sign in" : "Create an account";
+
+    showMessage("");
+  }
+
+  document.getElementById("m-auth-switch").onclick = () => {
+    isSignup = !isSignup;
+    updateMode();
+  };
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    submit.disabled = true;
+    showMessage("Please wait...");
+
+    try {
+      if (isSignup) {
+        await createUserWithEmailAndPassword(
+          auth, email.value.trim(), password.value
+        );
+      } else {
+        await signInWithEmailAndPassword(
+          auth, email.value.trim(), password.value
+        );
+      }
+    } catch (error) {
+      showMessage(error.message);
+    } finally {
+      submit.disabled = false;
+    }
+  });
+
+  document.getElementById("m-auth-google").onclick = async () => {
+    showMessage("Connecting to Google...");
+
+    try {
+      const provider = new GoogleAuthProvider();
+      await signInWithPopup(auth, provider);
+    } catch (error) {
+      showMessage(error.message);
+    }
+  };
+
+  document.getElementById("m-auth-reset").onclick = async () => {
+    if (!email.value.trim()) {
+      showMessage("Enter your email address first.");
+      return;
+    }
+
+    try {
+      await sendPasswordResetEmail(auth, email.value.trim());
+      showMessage("Password reset email sent.");
+    } catch (error) {
+      showMessage(error.message);
+    }
+  };
+
+  const logout = document.createElement("button");
+  logout.id = "meritos-logout";
+  logout.textContent = "Sign Out";
+  logout.hidden = true;
+  document.body.appendChild(logout);
+
+  logout.onclick = async () => {
+    try {
+      await signOut(auth);
+    } catch (error) {
+      alert(error.message);
+    }
+  };
+
+  onAuthStateChanged(auth, (user) => {
+    window.meritosUser = user || null;
+    authGate.hidden = !!user;
+    logout.hidden = !user;
+  });
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", mountMeritOSAuth);
+} else {
+  mountMeritOSAuth();
+}
+
+// ===== End MeritOS Authentication =====
   
 </script> </head>
 <body><div class="app">
